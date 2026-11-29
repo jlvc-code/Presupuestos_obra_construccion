@@ -75,7 +75,7 @@ app.post('/api/pdf', (req, res) => {
 
     // 4. Tabla de ítems
     let y = 192;
-    doc.rect(45, y, 505, 24).fill('#1e293b');
+    doc.rect(45, y, 505, 24).fill('#9a3412');
     doc.fillColor('#ffffff').fontSize(9).font('Helvetica-Bold');
 
     if (tipo === 'presupuesto') {
@@ -145,17 +145,19 @@ app.post('/api/pdf', (req, res) => {
     }
 
     // 6. Firmas al pie (con imagen de firma autorizada si existe)
-    if (y > 670) { doc.addPage(); y = 60; }
-    y += 50;
+    if (y > 660) { doc.addPage(); y = 60; }
+    y += 55;
 
     if (empresa && empresa.firma && empresa.firma.startsWith('data:image')) {
       try {
         const firmaBase64 = empresa.firma.slice(empresa.firma.indexOf(',') + 1);
         const firmaBuffer = Buffer.from(firmaBase64, 'base64');
-        doc.image(firmaBuffer, 115, y - 45, { width: 100, height: 42 });
+        doc.image(firmaBuffer, 110, y - 48, { width: 110, height: 42 });
       } catch (e) {
         console.error('Error leyendo firma:', e);
       }
+    } else {
+      console.log('Aviso PDF: No llegó empresa.firma desde el navegador');
     }
 
     doc.fillColor('#374151').fontSize(9).font('Helvetica');
@@ -163,7 +165,6 @@ app.post('/api/pdf', (req, res) => {
     doc.text('Firma Autorizada', 75, y + 14, { width: 180, align: 'center' });
     doc.text('______________________________', 340, y, { width: 180, align: 'center' });
     doc.text('Aceptación del Cliente', 340, y + 14, { width: 180, align: 'center' });
-
     doc.end();
   } catch (err) {
     console.error('Error general en /api/pdf:', err);

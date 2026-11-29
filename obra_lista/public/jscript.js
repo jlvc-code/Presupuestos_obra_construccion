@@ -2,7 +2,7 @@ const proyectos = [];
 const rubros = [];
 const materiales = [];   // NUEVO: materiales de todos los presupuestos
 const pagos = []; 
-let empresa = {nombre: '', ruc: '', telefono: '', ciudad: '', logo: ''};   // NUEVO: datos de la empresa
+let empresa = {nombre: '', ruc: '', telefono: '', ciudad: '', logo: '', firma: ''};   // NUEVO: datos de la empresa
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let ultimoId = 0;
 const nuevoId = () => { ultimoId = Math.max(Date.now(), ultimoId + 1); return ultimoId; };   // NUEVO: id que nunca se repite
@@ -737,6 +737,44 @@ document.querySelector('#btn-quitar-logo').addEventListener('click', () => {
   empresa.logo = '';
   document.querySelector('#logo-input').value = '';
   mostrarPreviewLogo('');
+});
+
+document.querySelector('#firma-input').addEventListener('change', e => {
+  const file = e.target.files.item(0);
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxAncho = 300;
+      const escala = img.width > maxAncho ? maxAncho / img.width : 1;
+      canvas.width = img.width * escala;
+      canvas.height = img.height * escala;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const comprimido = canvas.toDataURL('image/png');
+      empresa.firma = comprimido;
+      
+      // Muestra la miniatura de la firma
+      const box = document.querySelector('#preview-firma-box');
+      const preview = document.querySelector('#preview-firma');
+      if (preview && box) {
+        preview.src = comprimido;
+        box.hidden = false;
+        box.style.display = 'flex';
+      }
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.querySelector('#btn-quitar-firma').addEventListener('click', () => {
+  empresa.firma = '';
+  document.querySelector('#firma-input').value = '';
+  const box = document.querySelector('#preview-firma-box');
+  if (box) { box.hidden = true; box.style.display = 'none'; }
 });
 
 document.querySelector('#btn-guardar-empresa').addEventListener('click', () => {
