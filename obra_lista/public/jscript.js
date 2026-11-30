@@ -628,61 +628,163 @@ document.querySelector('#btn-restaurar').addEventListener('click', () => {
   }, 'Sí, restaurar');
 });
 
-// ===== SERVIDOR (Node): guardar y cargar =====
-// Cada vez que algo cambia se manda TODO al servidor. Al abrir la página se pide todo de vuelta.
-let cargado = false;   // NUEVO: no se guarda nada hasta haber cargado bien lo que ya había en el servidor
+// ===== AUTENTICACIÓN, ONBOARDING Y SERVIDOR =====
+let cargado = false;
+let modoAcceso = 'login'; // 'login' o 'registro'
 
-function avisoServidor(texto) {                  // NUEVO: el aviso rojo solo se ve cuando algo falla
+function avisoServidor(texto) {
   const cartel = document.querySelector('#aviso-servidor');
   cartel.hidden = texto === '';
   cartel.textContent = texto;
 }
 
-async function guardarEnServidor() {
-  if (!cargado) {
-    avisoServidor('No se pudo cargar lo guardado en el servidor, así que NO se están guardando los cambios. Revisa que el servidor esté prendido y recarga la página (Ctrl + F5). Mientras tanto usa el Respaldo.');
+function getToken() {
+  return localStorage.getItem('obralista_token') || '';
+}
+
+function limpiarDatosEnMemoria() {
+  proyectos.length = 0;
+  rubros.length = 0;
+  materiales.length = 0;
+  pagos.length = 0;
+  empresa = { nombre: '', ruc: '', telefono: '', ciudad: '', logo: '', firma: '' };
+  actualId = null;
+  cargado = false;
+}
+
+// Alternar entre pestaña Iniciar Sesión y Crear Cuenta
+document.querySelector('#tab-login').addEventListener('click', () => {
+  modoAcceso = 'login';
+  document.querySelector('#tab-login').classList.add('activa');
+  document.querySelector('#tab-registro').classList.remove('activa');
+  document.querySelector('#titulo-acceso').textContent = 'Bienvenido de nuevo';
+  document.querySelector('#subtitulo-acceso').textContent = 'Ingresa tus credenciales para acceder a tus obras.';
+  document.querySelector('#btn-entrar').textContent = 'Entrar a mi cuenta';
+  document.querySelector('#msg-acceso').textContent = '';
+});
+
+document.querySelector('#tab-registro').addEventListener('click', () => {
+  modoAcceso = 'registro';
+  document.querySelector('#tab-registro').classList.add('activa');
+  document.querySelector('#tab-login').classList.remove('activa');
+  document.querySelector('#titulo-acceso').textContent = 'Crea tu cuenta gratis';
+  document.querySelector('#subtitulo-acceso').textContent = 'Regístrate para configurar tu constructora y cotizar.';
+  document.querySelector('#btn-entrar').textContent = 'Crear cuenta y continuar';
+  document.querySelector('#msg-acceso').textContent = '';
+});
+
+// Enviar formulario de Login o Registro
+document.querySelector('#btn-entrar').addEventListener('click', async () => {
+  const correo = document.querySelector('#acc-correo').value.trim();
+  const clave = document.querySelector('#acc-clave').value;
+  const msg = document.querySelector('#msg-acceso');
+  msg.textContent = '';
+
+  if (!correo || !clave) {
+    msg.textContent = 'Completa tu correo y contraseña.';
     return;
   }
+
+  const endpoint = modoAcceso === 'registro' ? '/api/registro' : '/api/login';
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ correo, clave })
+    });
+    const data = await resp.json();
+    if (!resp.ok) {
+      msg.textContent = data.error || 'No se pudo iniciar sesión.';
+      return;
+    }
+
+    localStorage.setItem('obralista_token', data.token);
+    document.querySelector('#acc-clave').value = '';
+    await cargarDelServidor(data.esNuevo);
+  } catch (e) {
+    msg.textContent = 'Error de conexión con el servidor.';
+  }
+});
+
+// Cerrar sesión
+document.querySelector('#btn-salir').addEventListener('click', () => {
+  localStorage.removeItem('obralista_token');
+  limpiarDatosEnMemoria();
+  avisoServidor('');
+  location.hash = '#acceso';
+});
+
+async function guardarEnServidor() {
+  if (!cargado || !getToken()) return;
   try {
     const respuesta = await fetch('/api/datos', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + getToken()
+      },
       body: JSON.stringify({ proyectos, rubros, materiales, pagos, empresa })
-
     });
-    if (!respuesta.ok) throw new Error('El servidor respondió ' + respuesta.status);   // CAMBIO: antes un error 404 pasaba sin avisar
+    if (respuesta.status === 401) {
+      localStorage.removeItem('obralista_token');
+      location.hash = '#acceso';
+      return;
+    }
+    if (!respuesta.ok) throw new Error('Error ' + respuesta.status);
     avisoServidor('');
   } catch (e) {
     console.error('No se pudo guardar en el servidor', e);
-    avisoServidor('No se pudo guardar en el servidor. Tus datos solo están en esta página: usa el Respaldo para no perderlos.');
+    avisoServidor('No se pudo guardar en el servidor. Revisa tu conexión.');
   }
 }
 
-async function cargarDelServidor() {
+async function cargarDelServidor(esNuevo = false) {
+  const token = getToken();
+  if (!token) {
+    location.hash = '#acceso';
+    return;
+  }
+
   try {
-    const respuesta = await fetch('/api/datos', { cache: 'no-store' });
-    if (!respuesta.ok) throw new Error('El servidor respondió ' + respuesta.status);
+    const respuesta = await fetch('/api/datos', {
+      cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + token }
+    });
+
+    if (respuesta.status === 401) {
+      localStorage.removeItem('obralista_token');
+      limpiarDatosEnMemoria();
+      location.hash = '#acceso';
+      return;
+    }
+    if (!respuesta.ok) throw new Error('Error ' + respuesta.status);
+
     const d = await respuesta.json();
     for (const [lista, nueva] of [[proyectos, d.proyectos], [rubros, d.rubros], [materiales, d.materiales], [pagos, d.pagos]]) {
       lista.length = 0;
       lista.push(...(nueva || []));
-      for (const x of lista) ultimoId = Math.max(ultimoId, x.id);   // que los id nuevos no choquen con los que vienen del servidor
+      for (const x of lista) ultimoId = Math.max(ultimoId, x.id);
     }
+    empresa = { nombre: '', ruc: '', telefono: '', ciudad: '', logo: '', firma: '', ...(d.empresa || {}) };
     cargado = true;
-
-    if (d.empresa) empresa = { ...empresa, ...d.empresa };
-
     avisoServidor('');
     dibujarLista();
+
+    // Si es un contratista nuevo o aún no configura su constructora, guiarlo al perfil
+    if (esNuevo || !empresa.nombre) {
+      document.querySelector('#btn-empresa').click();
+      location.hash = '#empresa';
+    } else {
+      location.hash = '#inicio';
+    }
   } catch (e) {
     console.error('No se pudo cargar del servidor', e);
-    avisoServidor('No se pudo cargar lo guardado en el servidor. Revisa que el servidor esté prendido (node server.js) y que abras la página en http://localhost:3000. Los cambios NO se guardarán hasta que cargue bien.');
+    avisoServidor('No se pudo conectar con el servidor.');
   }
 }
 
-if (location.hash !== '' && location.hash !== '#inicio') location.replace('#inicio');   // al recargar, siempre empieza en el inicio
+// Arranque inicial de la aplicación
 cargarDelServidor();
-dibujarLista();
 
 // ===== PERFIL DE CONSTRUCTORA Y VISTA PREVIA DEL LOGO =====
 function mostrarPreviewLogo(base64) {
@@ -838,7 +940,10 @@ async function generarPDF(tipo) {
   try {
     const resp = await fetch('/api/pdf', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + (localStorage.getItem('obralista_token') || '')
+      },
       body: JSON.stringify({ tipo, proyecto: p, items, empresa, totales })
     });
     if (!resp.ok) throw new Error('Error generando PDF en el servidor');

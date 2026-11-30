@@ -154,8 +154,8 @@ a.card:hover {
 /* ===== Pantallas: solo se ve una a la vez ===== */
 .pantalla { display: none; }
 .pantalla:target { display: block; }
-#inicio { display: block; }
-main:has(.pantalla:target) #inicio:not(:target) { display: none; }
+#acceso { display: block; }
+main:has(.pantalla:target) #acceso:not(:target) { display: none; }
 
 /* ===== Pestañas del detalle ===== */
 .tabs { margin: 12px 0; }
@@ -200,6 +200,162 @@ dialog p { margin: 0 0 12px; }
 /* ===== Ventana de WhatsApp: tres opciones ===== */
 .opciones .b { display: block; text-align: center; margin: 8px 0; }
 .b[aria-disabled="true"] { opacity: 0.45; pointer-events: none; }
+
+/* ===== Diseño Minimalista de 2 Columnas para Login ===== */
+main:has(#acceso:target),
+main:not(:has(.pantalla:target)) {
+  max-width: 880px;
+}
+
+.login-split {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  background: var(--card);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--bd);
+  margin: 2rem auto;
+  min-height: 450px;
+}
+
+.login-form-box {
+  padding: 36px 38px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Pestañas minimalistas tipo línea inferior (sin cajas feas) */
+.login-tabs {
+  display: flex;
+  gap: 20px;
+  border-bottom: 1px solid var(--bd);
+  margin-bottom: 22px;
+}
+
+.login-tab {
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: 0 2px 10px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--mut);
+  cursor: pointer;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.login-tab:hover {
+  color: var(--fg);
+}
+
+.login-tab.activa {
+  color: var(--pri);
+  border-bottom-color: var(--pri);
+}
+
+.login-form-box h3 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.login-form-box > p.mut {
+  margin: 0 0 20px;
+  font-size: 0.86rem;
+}
+
+.login-form-box input {
+  border-radius: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--bd);
+  background: var(--bg);
+}
+
+.login-form-box input:focus {
+  background: var(--card);
+}
+
+.btn-login-full {
+  width: 100%;
+  padding: 13px;
+  margin-top: 8px;
+  font-size: 0.95rem;
+  border-radius: 8px;
+}
+
+/* Columna Derecha: Azul Pizarra */
+.login-brand {
+  background: linear-gradient(180deg, var(--sec) 0%, var(--pri) 100%);
+  color: #f8fafc;
+  padding: 40px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.brand-badge {
+  display: inline-block;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fdba74;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 20px;
+  margin-bottom: 14px;
+}
+
+.login-brand h2 {
+  font-size: 2rem;
+  font-weight: 800;
+  margin: 0 0 12px;
+  color: #ffffff;
+  letter-spacing: -0.02em;
+}
+
+.login-brand p {
+  font-size: 0.92rem;
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin: 0 0 24px;
+}
+
+.brand-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 0.86rem;
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 680px) {
+  .login-split {
+    grid-template-columns: 1fr;
+    margin: 0.5rem auto;
+  }
+  .login-brand {
+    order: -1;
+    padding: 26px 24px;
+  }
+  .brand-list {
+    flex-direction: row;
+    gap: 2px 12px;
+  }
+  .login-form-box {
+    padding: 26px 24px;
+  }
+}
+
 
 /* ===== Impresión nativa limpia a PDF ===== */
 @media print {

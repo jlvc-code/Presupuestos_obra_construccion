@@ -14,6 +14,49 @@
 <!-- Aviso que solo aparece si el servidor falla -->
 <p id="aviso-servidor" class="aviso aviso-rojo" hidden></p>
 
+<!-- ============ PANTALLA 0: ACCESO (LOGIN / REGISTRO) ============ -->
+<section id="acceso" class="pantalla">
+  <div class="login-split">
+
+    <!-- Columna Izquierda: Formulario con pestañas limpias -->
+    <div class="login-form-box">
+      <div class="login-tabs">
+        <button id="tab-login" class="login-tab activa" type="button">Iniciar sesión</button>
+        <button id="tab-registro" class="login-tab" type="button">Crear cuenta</button>
+      </div>
+
+      <h3 id="titulo-acceso">Bienvenido de nuevo</h3>
+      <p id="subtitulo-acceso" class="mut">Ingresa tus credenciales para acceder a tus obras.</p>
+
+      <form id="form-acceso">
+        <label for="acc-correo">Correo electrónico</label>
+        <input id="acc-correo" type="email" placeholder="nombre@constructora.com" autocomplete="email">
+
+        <label for="acc-clave">Contraseña</label>
+        <input id="acc-clave" type="password" placeholder="Mínimo 4 caracteres" autocomplete="current-password">
+
+        <p id="msg-acceso" class="bad"></p>
+
+        <button id="btn-entrar" class="b p btn-login-full" type="button">Entrar a mi cuenta</button>
+      </form>
+    </div>
+
+    <!-- Columna Derecha: Marca y beneficios -->
+    <div class="login-brand">
+      <div class="brand-badge">CONSTRUCCIÓN & OBRA</div>
+      <h2>ObraLista</h2>
+      <p>Gestiona presupuestos, materiales, pagos y genera proformas en PDF con tu propia firma y logo en segundos.</p>
+      <ul class="brand-list">
+        <li>✓ Proformas PDF listas para WhatsApp</li>
+        <li>✓ Control de cobros y pagos a personal</li>
+        <li>✓ Cálculo automático de materiales</li>
+      </ul>
+    </div>
+
+  </div>
+</section>
+
+
 <!-- ============ PANTALLA 1: INICIO ============ -->
 <section id="inicio" class="pantalla">
   <h1>ObraLista</h1>
@@ -27,6 +70,9 @@
   <a id="btn-respaldo" class="b" href="#respaldo">Respaldo de datos</a>
 
   <a id="btn-empresa" class="b" href="#empresa">🏢 Datos de mi Constructora</a>
+
+  <button id="btn-salir" class="b bad" type="button">Cerrar sesión</button>
+
 
 </section>
 
@@ -189,7 +235,7 @@
 
     <label for="firma-input">Firma / Sello autorizado (opcional)</label>
     <input id="firma-input" type="file" accept="image/png, image/jpeg, image/webp">
-    
+
     <div id="preview-firma-box" hidden style="align-items: center; gap: 12px; margin: 8px 0 14px; padding: 10px; border: 1px dashed var(--bd); border-radius: 8px; background: var(--card);">
       <img id="preview-firma" alt="Vista previa de firma" style="max-height: 60px; max-width: 150px; object-fit: contain; background: #fff; padding: 4px; border-radius: 4px;">
       <button id="btn-quitar-firma" type="button" class="b bad" style="padding: 6px 10px; font-size: 0.85rem;">Quitar firma</button>

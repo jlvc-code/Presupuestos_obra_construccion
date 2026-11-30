@@ -1,6 +1,7 @@
 const PDFDocument = require('pdfkit');
 const express = require('express');
-const path = require('path');
+const path = require('path'); 
+const crypto = require('crypto');
 const app = express();
 
 
@@ -8,18 +9,82 @@ app.use(express.json({ limit: '5mb' }));      // para entender los datos que man
 app.use(express.static(path.join(__dirname, 'obra_lista', 'public')));        // entrega tus 3 archivos
 
 // Por ahora los datos viven en la memoria del servidor (después irán a una base de datos)
-let datos = { proyectos: [], rubros: [], materiales: [], pagos: [] };
+// Almacén en memoria separado por usuario (luego pasará a PostgreSQL)
+const usuarios = []; // { id, correo, claveHash, datos: { proyectos, rubros, materiales, pagos, empresa } }
+const sesiones = new Map(); // token -> usuarioId
 
-app.get('/api/datos', (_req, res) => {         // la página pide los datos
-  res.json(datos);
+const hashClave = clave => crypto.createHash('sha256').update(String(clave)).digest('hex');
+
+// Middleware para verificar quién hace la petición
+function autenticar(req, res, next) {
+  const token = req.headers.authorization?.replace('Bearer ', '');
+  const usuarioId = sesiones.get(token);
+  const usuario = usuarios.find(u => u.id === usuarioId);
+  if (!usuario) return res.status(401).json({ error: 'Sesión no válida o expirada' });
+  req.usuario = usuario;
+  next();
+}
+
+// Registro de nuevo contratista
+app.post('/api/registro', (req, res) => {
+  const correo = String(req.body.correo || '').trim().toLowerCase();
+  const clave = String(req.body.clave || '');
+  if (!correo.includes('@') || clave.length < 4) {
+    return res.status(400).json({ error: 'Ingresa un correo válido y una contraseña de al menos 4 caracteres.' });
+  }
+  if (usuarios.some(u => u.correo === correo)) {
+    return res.status(400).json({ error: 'Este correo ya está registrado. Inicia sesión.' });
+  }
+
+  const nuevoUsuario = {
+    id: Date.now(),
+    correo,
+    claveHash: hashClave(clave),
+    datos: {
+      proyectos: [],
+      rubros: [],
+      materiales: [],
+      pagos: [],
+      empresa: { nombre: '', ruc: '', telefono: '', ciudad: '', logo: '', firma: '' }
+    }
+  };
+  usuarios.push(nuevoUsuario);
+
+  const token = crypto.randomBytes(24).toString('hex');
+  sesiones.set(token, nuevoUsuario.id);
+  res.json({ token, esNuevo: true, correo: nuevoUsuario.correo });
 });
 
-app.put('/api/datos', (req, res) => {         // la página manda los datos para guardarlos
-  datos = req.body;
+// Inicio de sesión
+app.post('/api/login', (req, res) => {
+  console.log('Usuarios actuales:', usuarios.map(u => u.correo));
+  const correo = String(req.body.correo || '').trim().toLowerCase();
+  const clave = String(req.body.clave || '');
+  const usuario = usuarios.find(u => u.correo === correo && u.claveHash === hashClave(clave));
+
+  if (!usuario) {
+    return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
+  }
+
+  const token = crypto.randomBytes(24).toString('hex');
+  sesiones.set(token, usuario.id);
+  const esNuevo = !usuario.datos.empresa?.nombre;
+  res.json({ token, esNuevo, correo: usuario.correo });
+});
+
+// Leer los datos EXCLUSIVOS del contratista autenticado
+app.get('/api/datos', autenticar, (req, res) => {
+  res.json(req.usuario.datos);
+});
+
+// Guardar los datos EXCLUSIVOS del contratista autenticado
+app.put('/api/datos', autenticar, (req, res) => {
+  req.usuario.datos = req.body;
   res.json({ ok: true });
 });
 
-app.post('/api/pdf', (req, res) => {
+
+app.post('/api/pdf', autenticar, (req, res) => {
   try {
     const { tipo, proyecto, items, empresa, totales } = req.body;
     if (!proyecto) return res.status(400).send('Faltan datos del proyecto');
