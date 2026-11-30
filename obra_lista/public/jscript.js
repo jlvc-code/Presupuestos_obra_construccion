@@ -699,14 +699,30 @@ function mostrarPreviewLogo(base64) {
   }
 }
 
+function mostrarPreviewFirma(base64) {
+  const box = document.querySelector('#preview-firma-box');
+  const img = document.querySelector('#preview-firma');
+  if (base64) {
+    img.src = base64;
+    box.hidden = false;
+    box.style.display = 'flex';
+  } else {
+    img.src = '';
+    box.hidden = true;
+    box.style.display = 'none';
+  }
+}
+
 document.querySelector('#btn-empresa').addEventListener('click', () => {
   document.querySelector('#emp-nombre').value = empresa.nombre || '';
   document.querySelector('#emp-ruc').value = empresa.ruc || '';
   document.querySelector('#emp-telefono').value = empresa.telefono || '';
   document.querySelector('#emp-ciudad').value = empresa.ciudad || '';
   document.querySelector('#logo-input').value = '';
+  document.querySelector('#firma-input').value = '';
   document.querySelector('#msg-empresa').textContent = '';
   mostrarPreviewLogo(empresa.logo);
+  mostrarPreviewFirma(empresa.firma);
 });
 
 // Comprime la imagen a max 350px de ancho y muestra miniatura al instante
@@ -757,12 +773,15 @@ document.querySelector('#firma-input').addEventListener('change', e => {
       empresa.firma = comprimido;
       
       // Muestra la miniatura de la firma
-      const box = document.querySelector('#preview-firma-box');
-      const preview = document.querySelector('#preview-firma');
-      if (preview && box) {
-        preview.src = comprimido;
-        box.hidden = false;
-        box.style.display = 'flex';
+      const boxFirma = document.querySelector('#preview-firma-box');
+      const imgFirma = document.querySelector('#preview-firma');
+      if (empresa.firma) {
+        imgFirma.src = empresa.firma;
+        boxFirma.hidden = false;
+        boxFirma.style.display = 'flex';
+      } else {
+        boxFirma.hidden = true;
+        boxFirma.style.display = 'none';
       }
     };
     img.src = ev.target.result;
@@ -773,8 +792,11 @@ document.querySelector('#firma-input').addEventListener('change', e => {
 document.querySelector('#btn-quitar-firma').addEventListener('click', () => {
   empresa.firma = '';
   document.querySelector('#firma-input').value = '';
-  const box = document.querySelector('#preview-firma-box');
-  if (box) { box.hidden = true; box.style.display = 'none'; }
+  const boxFirma = document.querySelector('#preview-firma-box');
+  const imgFirma = document.querySelector('#preview-firma');
+  boxFirma.hidden = true;
+  boxFirma.style.display = 'none';
+  imgFirma.src = '';
 });
 
 document.querySelector('#btn-guardar-empresa').addEventListener('click', () => {
