@@ -29,8 +29,8 @@ function autenticar(req, res, next) {
 app.post('/api/registro', (req, res) => {
   const correo = String(req.body.correo || '').trim().toLowerCase();
   const clave = String(req.body.clave || '');
-  if (!correo.includes('@') || clave.length < 4) {
-    return res.status(400).json({ error: 'Ingresa un correo válido y una contraseña de al menos 4 caracteres.' });
+  if (!correo.includes('@') || clave.length < 8) {
+    return res.status(400).json({ error: 'Ingresa un correo válido y una contraseña de al menos 8 caracteres.' });
   }
   if (usuarios.some(u => u.correo === correo)) {
     return res.status(400).json({ error: 'Este correo ya está registrado. Inicia sesión.' });
