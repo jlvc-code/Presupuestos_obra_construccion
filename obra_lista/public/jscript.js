@@ -948,21 +948,9 @@ async function generarPDF(tipo) {
     });
     if (!resp.ok) throw new Error('Error generando PDF en el servidor');
 
-        const blob = await resp.blob();
-    const archivoPdf = new File([blob], nombreArchivo, { type: 'application/pdf' });
-    const esCelular = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    const blob = await resp.blob();
 
-    // 1. Solo en celular: abre el menú nativo para compartir directo a WhatsApp con el PDF adjunto
-    if (esCelular && navigator.canShare && navigator.canShare({ files: [archivoPdf] })) {
-      await navigator.share({
-        files: [archivoPdf],
-        title: nombreArchivo,
-        text: `Hola ${p.cliente}, le envío adjunto el documento PDF de la obra ${p.obra}.`
-      });
-      return;
-    }
-
-    // 2. En computadora: descarga el PDF y abre DIRECTO el chat con el número del cliente
+    // 1. Descarga el PDF directamente en el teléfono o computadora
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -972,21 +960,17 @@ async function generarPDF(tipo) {
     a.remove();
     URL.revokeObjectURL(url);
 
+    // 2. Abre DIRECTO el chat del cliente en WhatsApp (sin pasar por menú compartir)
     let numero = (p.telefono || '').replace(/\D/g, '');
     if (numero.startsWith('0')) numero = '593' + numero.slice(1);
-    const msg = `Hola ${p.cliente}, le envío adjunto el documento PDF correspondiente a la obra *${p.obra}*.`;
-
-    setTimeout(() => {
-      if (numero) {
-        window.open(`https://wa.me/${numero}?text=${encodeURIComponent(msg)}`, '_blank');
-      } else {
-        alert('El PDF se descargó, pero este cliente no tiene teléfono registrado para abrir WhatsApp.');
-      }
-    }, 1500);
-
-
+    if (numero) {
+      const msg = `Hola ${p.cliente}, le envío adjunto el documento PDF correspondiente a la obra *${p.obra}*.`;
+      window.open(`https://wa.me/${numero}?text=${encodeURIComponent(msg)}`, '_blank');
+    } else {
+      alert('El PDF se descargó, pero este cliente no tiene teléfono registrado para abrir WhatsApp.');
+    }
   } catch (err) {
     console.error(err);
-    alert('No se pudo descargar el PDF. Revisa la terminal del servidor.');
+    alert('No se pudo descargar el PDF. Revisa la conexión con el servidor.');
   }
 }
